@@ -58,13 +58,13 @@ function EventCard({ event, scheduleType, onOpen, compact = false, status, curre
   return <button type="button" className={`event-card ${compact ? 'event-compact' : ''} ${status ? 'event-highlighted' : ''} ${event.kind === 'notice' ? 'event-standalone-notice' : ''}`}
     style={{ '--event-color': type.color, ...style } as CSSProperties} onClick={() => onOpen(event)}
     data-current={status === 'Trwa teraz' || undefined}
-    title={`${title} · ${type.label} · ${eventTime(event)} · ${place}`}
+    title={`${title}, ${type.label}, ${eventTime(event)}, ${place}`}
     aria-label={`${title}, ${type.label}, ${eventTime(event)}, ${place}${status ? `, ${status}` : ''}${progress !== null && currentTime ? `, teraz ${formatTime(currentTime)}, do końca ${remaining} min` : ''}`}>
     <span className="event-card-top"><span className="event-type">{event.kind === 'notice' ? 'Informacja' : type.label}</span>{status && <span className="event-status">{status}</span>}</span>
     <span className="event-subject">{title}</span>
     <span className="event-info"><span className="event-time"><ClockIcon size={15} />{eventTime(event)}</span>
     {(event.room || event.roomPlans?.length || event.kind !== 'notice') && <span className="event-place"><PlaceIcon size={17} />{place}</span>}</span>
-    {scheduleType !== '10' && event.teacher && <span className="event-teacher">{(event.teacherPlans?.length ?? 0) > 1 ? `${event.teacherPlans!.length} prowadzących · szczegóły po otwarciu` : event.teacherFullName || event.teacherPlans?.map(p => p.name).join(', ') || event.teacher}</span>}
+    {scheduleType !== '10' && event.teacher && <span className="event-teacher">{(event.teacherPlans?.length ?? 0) > 1 ? `${event.teacherPlans!.length} prowadzących, szczegóły po otwarciu` : event.teacherFullName || event.teacherPlans?.map(p => p.name).join(', ') || event.teacher}</span>}
     {scheduleType === '10' && (event.groupPlans?.length || event.teacher) && <span className="event-teacher">{event.groupPlans?.map(p => p.name).join(', ') || event.teacher}</span>}
     {progress !== null && currentTime && <span className="lesson-progress">
       <span className="lesson-progress-labels"><span>Teraz <time dateTime={currentTime.toISOString()}>{formatTime(currentTime)}</time></span><span>Do końca {remaining} min</span></span>
@@ -91,7 +91,7 @@ export default function ScheduleGrid(props: ScheduleGridProps) {
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const presentation = getPlanPresentation(props.groupName, props.groupPath, scheduleType);
   const title = props.customLabel || presentation.title;
-  const titleParts = title.split(' · ');
+  const titleGroup = title.match(/^(.+), (grupa \d+)$/);
   const dates = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
   const weekEvents = useMemo(() => events.filter(event => {
     const start = new Date(event.start), end = new Date(event.end);
@@ -177,12 +177,12 @@ export default function ScheduleGrid(props: ScheduleGridProps) {
   const dataStatus = <div className="data-status"><span role="status" aria-live="polite">{loading ? hasData ? 'Odświeżanie planu…' : 'Wczytywanie planu…' : fetchedAt ? `Pobrano z UBB ${new Date(fetchedAt).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })} o ${formatTime(new Date(fetchedAt))}` : 'Plan nie został pobrany'}</span>
     <button type="button" className="text-button" onClick={props.onRefresh} disabled={loading}>Odśwież</button></div>;
 
-  const changes = hasData && changedEvents.length > 0 ? <section className="plan-changes"><h2><InfoIcon size={18} />Informacje do zajęć w tym tygodniu</h2>{changedEvents.map((event, index) => <button type="button" key={index} onClick={() => setModalEvent(event)}><strong>{getNoticeLabel(getEventNotices(event))}</strong><span>{event.subjectFullName || event.subject} · {new Date(event.start).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}</span><ChevronRightIcon size={17} /></button>)}</section> : null;
+  const changes = hasData && changedEvents.length > 0 ? <section className="plan-changes"><h2><InfoIcon size={18} />Informacje do zajęć w tym tygodniu</h2>{changedEvents.map((event, index) => <button type="button" key={index} onClick={() => setModalEvent(event)}><strong>{getNoticeLabel(getEventNotices(event))}</strong><span>{event.subjectFullName || event.subject}, {new Date(event.start).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}</span><ChevronRightIcon size={17} /></button>)}</section> : null;
 
   return <div className={`schedule-page ${fitWeek ? 'fit-week' : ''}`}>
     <section className="plan-heading">
       {props.hasMyPlan && !props.isMyPlan && <button type="button" className="back-to-plan text-button" onClick={props.onReturnToMyPlan}><ChevronLeftIcon size={16} />Wróć do mojego planu</button>}
-      <div className="plan-title-row"><div className="plan-title-copy"><h1>{titleParts.length === 2 && /^grupa \d+$/.test(titleParts[1]) ? <>{titleParts[0]}<span className="plan-title-group"> · {titleParts[1]}</span></> : title}</h1><p>{presentation.subtitle}</p></div>
+      <div className="plan-title-row"><div className="plan-title-copy"><h1>{titleGroup ? <>{titleGroup[1]}, <span className="plan-title-group">{titleGroup[2]}</span></> : title}</h1><p>{presentation.subtitle}</p></div>
         <div className="plan-title-actions"><button type="button" className={`favorite-button ${props.isFavorite ? 'is-favorite' : ''}`} aria-pressed={props.isFavorite} aria-label={props.isFavorite ? 'Usuń z zapisanych' : 'Zapisz plan'} onClick={props.onToggleFavorite}>
           {props.isFavorite ? <StarIcon size={20} /> : <StarOutlineIcon size={20} />}<span>{props.isFavorite ? 'Zapisany' : 'Zapisz'}</span></button>
           <details className="mobile-plan-options" data-shortcuts-blocked><summary className="icon-button" aria-label="Opcje planu"><InfoIcon size={21} /></summary><div className="plan-options-panel">
@@ -263,7 +263,7 @@ export default function ScheduleGrid(props: ScheduleGridProps) {
       {!fitWeek && changes}
     </div>
     {fitWeek && changes && <details className="week-notices"><summary><InfoIcon size={15} />Informacje do zajęć ({changedEvents.length})</summary>{changes}</details>}
-    {!singleDay && <div className="week-caption">{datesLabel}<span>Strzałki: zmiana tygodnia · T: dzisiaj</span></div>}
+    {!singleDay && <div className="week-caption">{datesLabel}<span>Strzałki: zmiana tygodnia, T: dzisiaj</span></div>}
     {modalEvent && <EventModal event={modalEvent} scheduleType={scheduleType} onClose={() => setModalEvent(null)} />}
   </div>;
 }

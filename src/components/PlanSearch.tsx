@@ -79,7 +79,7 @@ export default function PlanSearch({ onSelect, favorites, recent, initialKind = 
         onClick={() => { if (kind !== filter.value) { setKind(filter.value); resetResults(); } input.current?.focus(); }}>{filter.label}</button>)}
     </div>
     <div className="search-status" role="status" aria-live="polite">
-      {searching ? loading ? count ? `${count} ${countLabel} · szukanie pozostałych…` : 'Wyszukiwanie…' : `${count} ${countLabel}${count > limit ? ` · pokazano ${limit}` : ''}`
+      {searching ? loading ? count ? `${count} ${countLabel}, szukanie pozostałych…` : 'Wyszukiwanie…' : `${count} ${countLabel}${count > limit ? `, pokazano ${limit}` : ''}`
         : query.trim() ? 'Wpisz co najmniej 2 znaki.' : 'Wpisz np. Informatyka, nazwisko prowadzącego lub B312.'}
     </div>
     {searching && data.errors.length > 0 && <div className="search-warning" role="alert">

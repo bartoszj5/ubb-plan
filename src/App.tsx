@@ -67,7 +67,7 @@ function SchedulePage({ type, id, library, onSearch, onReturn, targetDate }: Sch
     const field = meta.path.find(p => !p.includes('/') && /\s(?:S|NZ|NW)$/.test(p));
     const detail = field && !title.startsWith(field.replace(/\s(?:S|NZ|NW)$/, '')) ? field : subtitle;
     setPageMeta({
-      title: `${title} · ${detail} - plan zajęć UBB`,
+      title: `${title}, ${detail} - plan zajęć UBB`,
       description: `Aktualny plan zajęć: ${title}, ${detail === subtitle ? subtitle : `${detail}, ${subtitle}`}${where}. Tygodniowy harmonogram Uniwersytetu Bielsko-Bialskiego z salami i prowadzącymi.`,
       path,
     });

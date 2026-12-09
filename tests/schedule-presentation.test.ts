@@ -39,7 +39,7 @@ test('missing room is not automatically called remote, explicit remote location 
 
 test('readable plan labels use verified path information and preserve unknown codes', () => {
   assert.deepEqual(getPlanPresentation('Inf/S/IIst/2sem/2gr', ['Wydział Budowy Maszyn i Informatyki', 'Stacjonarne', 'Informatyka S'], '0'), {
-    title: 'Informatyka · grupa 2', subtitle: 'II stopień · semestr 2 · stacjonarne', code: 'Inf/S/IIst/2sem/2gr',
+    title: 'Informatyka, grupa 2', subtitle: 'II stopień, semestr 2, stacjonarne', code: 'Inf/S/IIst/2sem/2gr',
   });
   assert.equal(getPlanPresentation('XYZ/S/IIst/2sem/2gr', [], '0').title, 'XYZ/S/IIst/2sem/2gr');
   assert.equal(getPlanPresentation('B312', [], '20').title, 'Sala B312');

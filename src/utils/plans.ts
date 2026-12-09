@@ -55,11 +55,11 @@ export function getPlanPresentation(name: string, path: string[] = [], type = '0
   if (type === '20') return { title: `Sala ${name}`, subtitle: 'Plan sali', code: name };
   if (type === '10') return { title: name, subtitle: 'Plan prowadzącego', code: name };
   const match = name.match(/^([^/]+)\/(S|NZ|NW)\/(I{1,3})st\/(\d+)sem(?:\/(\d+)gr)?(.*)$/);
-  if (!match) return { title: name, subtitle: path.slice(-2).filter(p => p !== name).join(' · ') || 'Plan grupy', code: name };
+  if (!match) return { title: name, subtitle: path.slice(-2).filter(p => p !== name).join(', ') || 'Plan grupy', code: name };
   const direction = path.find(p => /\s(?:S|NZ|NW)$/.test(p) && !p.includes('/'))?.replace(/\s(?:S|NZ|NW)$/, '');
   if (!direction) return { title: name, subtitle: 'Plan grupy', code: name };
   const [, , mode, degree, semester, group, suffix] = match;
   const details = [`${degree} stopień`, `semestr ${semester}`, { S: 'stacjonarne', NZ: 'zaoczne', NW: 'wieczorowe' }[mode]];
-  if (suffix) details.push(suffix.split('/').filter(Boolean).join(' · '));
-  return { title: `${direction}${group ? ` · grupa ${group}` : ''}`, subtitle: details.join(' · '), code: name };
+  if (suffix) details.push(suffix.split('/').filter(Boolean).join(', '));
+  return { title: `${direction}${group ? `, grupa ${group}` : ''}`, subtitle: details.join(', '), code: name };
 }
