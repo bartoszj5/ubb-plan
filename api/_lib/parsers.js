@@ -91,6 +91,10 @@ function parseICSDate(dateStr) {
   return `${year}-${month}-${day}T${hour}:${minute}:${second}${suffix}`;
 }
 
+function parsePlanHeading(html) {
+  return html.match(/(?:Plan|Rozkład) zaj[^-<]*-\s*([^,<]+)/)?.[1].trim();
+}
+
 export function parseGroupTitle(html, type) {
   // Extracts group title from: <div class=title ...>Grupy \ Wydział ... \ GroupName</div>
   const match = html.match(/class=["']?title["']?[^>]*>\s*(.*?)\s*<\/div>/);
@@ -102,7 +106,7 @@ export function parseGroupTitle(html, type) {
   const path = parts.slice(1);
   let name = path.length > 0 ? path[path.length - 1] : raw;
 
-  const heading = html.match(/Plan zaj[^-]*-\s*([^,<]+)/)?.[1].trim();
+  const heading = parsePlanHeading(html);
   // For teacher pages (type=10), extract the actual name from the heading
   if (String(type) === '10') {
     if (heading) name = heading;
@@ -218,9 +222,8 @@ export async function fetchTeacherFullNames(teacherMap) {
           `/plan.php?type=10&id=${id}&winW=2000&winH=1000`,
         );
         const html = await res.text();
-        const titleMatch = html.match(/Plan zaj[^-]*-\s*([^,<]+)/);
-        if (titleMatch) {
-          const fullName = titleMatch[1].trim();
+        const fullName = parsePlanHeading(html);
+        if (fullName) {
           results[abbr] = fullName;
           teacherNameCache.set(abbr, fullName);
         }

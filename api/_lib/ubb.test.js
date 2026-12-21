@@ -84,7 +84,7 @@ test('multiple teacher links receive full names without changing their destinati
       return new Response('BEGIN:VEVENT\r\nDTSTART:20261021T143000Z\r\nDTEND:20261021T160000Z\r\nSUMMARY:Ja lek NP ND NT L152\r\nEND:VEVENT');
     }
     const teacherId = new URL(url).searchParams.get('id');
-    if (names[teacherId]) return new Response(`<h2>Plan zajęć - ${names[teacherId]}, semestr zimowy</h2>`);
+    if (names[teacherId]) return new Response(`<div class="title">Rozkład zajęć - ${names[teacherId]}, tydzień 21.12-27.12, rok 2026/2027</div>`);
     return new Response('<div id="course_1">Ja, lek<br /><a href="plan.php?type=10&id=910001">NP</a> <a href="plan.php?type=10&id=910002">ND</a> <a href="plan.php?type=10&id=910003">NT</a><br /><a href="plan.php?type=20&id=6617">L152</a></div>');
   });
   const response = responseRecorder();

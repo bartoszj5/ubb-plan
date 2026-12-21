@@ -187,3 +187,10 @@ test('parseNotices still reads bold headings and bold item prefixes', () => {
     items: ['2.11 wolne'],
   }]);
 });
+
+// Teacher pages in December 2026 head with "Rozkład zajęć" instead of "Plan zajęć".
+test('teacher titles read the full name from the Rozkład zajęć heading', () => {
+  const page = '<div class=title style=" width: 765px;" >\r\n Nauczyciele \\ Jednostki Międzywydziałowe \\ S1 Studium Języków Obcych \r\n </div></div>'
+    + '<div style="position: absolute;"><div class="title">\n Rozkład zajęć - mgr Beata Góralczyk-Rajewska, tydzień 21.12-27.12, rok 2026/2027\n </div>';
+  assert.equal(parseGroupTitle(page, '10').name, 'mgr Beata Góralczyk-Rajewska');
+});
