@@ -9,3 +9,10 @@
 .notice-body { margin-top: 12px; padding-left: 8px; font-size: 13px; line-height: 1.7; color: var(--text-primary); overflow-wrap: anywhere; }
 .notice-body ul { padding-left: 18px; }
 .notice-body li { margin-bottom: 8px; }
+
+.notices-empty {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  color: var(--text-secondary, inherit);
+}

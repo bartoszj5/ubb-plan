@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseICS, parseScheduleHTMLMeta, attachScheduleNotices, parseGroupTitle } from './parsers.js';
+import { parseICS, parseScheduleHTMLMeta, attachScheduleNotices, parseGroupTitle, parseNotices } from './parsers.js';
 
 // Shape and content of the UBB English lesson and notice on 7 October 2026.
 const html = `
@@ -144,4 +144,46 @@ test('group titles keep the semester code that whole-semester breadcrumbs leave 
   const group = parseGroupTitle(page(`${base} \\ AiR/NW/5sem \\ AiR/NW/5sem/1gr/a`, 'AiR/NW/5sem/1gr/a'), '0');
   assert.equal(group.name, 'AiR/NW/5sem/1gr/a');
   assert.equal(group.path.length, 5);
+});
+
+// Shape of plany.ubb.edu.pl/main.php in December 2026: headings without <b>, old notices commented out.
+test('parseNotices reads plain-text headings and skips commented-out notices', () => {
+  const notices = parseNotices(`
+<br>Uwaga do planów dla studiów stacjonarnych
+<br>Zgodnie z harmonogramem roku akademickiego:
+<li>2.11.2026 r. wolne od zajęć dydaktycznych,</li>
+<li>23.12.2026 - 06.01.2027 r. ferie zimowe;</li>
+
+<br>Uwaga do planów dla studiów zaocznych:
+<br>W semestrze zimowy występuje kilka zjazdów.
+<li>23, 24, 25.10 - dodatkowy dla WZiT,</li>
+<li>9, 10.01 - dodatkowy dla WBMiI (Inf., Cyb., ZiIP);</li>
+
+<!-- ten tekst nie będzie wyświetlany
+<br><b>Uwaga do planów dla studiów zaocznych:</b>
+<li> 10, 11, 12.04 - dodatkowy dla WZiT,</li>
+ten tekst nie będzie wyświetlany -->
+<table><tr><td>Wydziały</td></tr></table>`);
+
+  assert.deepEqual(notices, [
+    {
+      title: 'Uwaga do planów dla studiów stacjonarnych',
+      description: 'Zgodnie z harmonogramem roku akademickiego',
+      items: ['2.11.2026 r. wolne od zajęć dydaktycznych', '23.12.2026 - 06.01.2027 r. ferie zimowe'],
+    },
+    {
+      title: 'Uwaga do planów dla studiów zaocznych',
+      description: 'W semestrze zimowy występuje kilka zjazdów.',
+      items: ['23, 24, 25.10 - dodatkowy dla WZiT', '9, 10.01 - dodatkowy dla WBMiI (Inf., Cyb., ZiIP)'],
+    },
+  ]);
+});
+
+test('parseNotices still reads bold headings and bold item prefixes', () => {
+  const notices = parseNotices('<b>Uwaga do planów dla studiów stacjonarnych,</b> Dni wolne:<li><b>2.11</b> wolne,</li><br><br>');
+  assert.deepEqual(notices, [{
+    title: 'Uwaga do planów dla studiów stacjonarnych',
+    description: 'Dni wolne',
+    items: ['2.11 wolne'],
+  }]);
 });

@@ -232,52 +232,32 @@ export async function fetchTeacherFullNames(teacherMap) {
   return results;
 }
 
+const htmlToText = (html) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+
+// UBB's main page lists notices as "Uwaga do planów dla studiów ..." headings, each with
+// an optional description and a run of <li> items. The markup around the headings changes
+// (with or without <b>), so only the heading text and the <li> run are relied on.
 export function parseNotices(html) {
-  const notices = [];
+  const visible = html.replace(/<!--[\s\S]*?-->/g, '');
+  const headings = [...visible.matchAll(/Uwaga do planów dla studiów[^<\n]*/g)];
 
-  // Match "Uwaga do planów dla studiów stacjonarnych" section
-  const stacjonarneMatch = html.match(
-    /<b>Uwaga do planów dla studiów stacjonarnych[^<]*<\/b>\s*([\s\S]*?)(?=<br>\s*<br>\s*<b>Uwaga|<!-- ten tekst)/
-  );
-  if (stacjonarneMatch) {
-    const block = stacjonarneMatch[0];
-    const titleMatch = block.match(/<b>(Uwaga do planów dla studiów stacjonarnych[^<]*)<\/b>/);
-    const title = titleMatch ? titleMatch[1].replace(/,\s*$/, '').trim() : 'Studia stacjonarne';
-    const descMatch = block.match(/<\/b>\s*([^<]+)/);
-    const description = descMatch ? descMatch[1].trim().replace(/:\s*$/, '') : '';
-    const items = [];
-    const liRegex = /<li>(?:<b>([^<]*)<\/b>)?\s*(.*?)<\/li>/g;
-    let m;
-    while ((m = liRegex.exec(block)) !== null) {
-      const bold = m[1] ? m[1].trim() : '';
-      const rest = m[2] ? m[2].trim().replace(/[,;]\s*$/, '') : '';
-      items.push(bold ? `${bold} ${rest}` : rest);
-    }
-    notices.push({ title, description, items });
-  }
-
-  // Match "Uwaga do planów dla studiów zaocznych" section
-  const zaoczneMatch = html.match(
-    /<b>Uwaga do planów dla studiów zaocznych[^<]*<\/b>\s*([\s\S]*?)(?=Brakujące|<!-- ten tekst)/
-  );
-  if (zaoczneMatch) {
-    const block = zaoczneMatch[0];
-    const title = 'Uwaga do planów dla studiów zaocznych';
-    // Get description text between </b> and first <li>
-    const descMatch = block.match(/<\/b>\s*(?:<br>)?\s*([\s\S]*?)(?=<li>)/);
-    const description = descMatch
-      ? descMatch[1].replace(/<br>/g, ' ').replace(/\n/g, ' ').replace(/\s+/g, ' ').trim()
-      : '';
-    const items = [];
-    const liRegex = /<li>\s*(.*?)<\/li>/g;
-    let m;
-    while ((m = liRegex.exec(block)) !== null) {
-      items.push(m[1].trim().replace(/[,;]\s*$/, ''));
-    }
-    notices.push({ title, description, items });
-  }
-
-  return notices;
+  return headings.map((heading, index) => {
+    const start = heading.index + heading[0].length;
+    const next = headings[index + 1]?.index ?? visible.length;
+    const block = visible.slice(start, next);
+    const descriptionEnd = block.search(/<li>|<table|<p[\s>]/i);
+    const description = htmlToText(block.slice(0, descriptionEnd === -1 ? block.length : descriptionEnd))
+      .replace(/:\s*$/, '');
+    const list = descriptionEnd === -1 ? '' : block.slice(descriptionEnd).match(/^(?:\s*<li>[\s\S]*?<\/li>)*/i)[0];
+    const items = [...list.matchAll(/<li>([\s\S]*?)<\/li>/gi)]
+      .map(([, item]) => htmlToText(item).replace(/[,;]\s*$/, ''))
+      .filter(Boolean);
+    return {
+      title: heading[0].replace(/[\s,:]+$/, '').trim(),
+      description,
+      items,
+    };
+  });
 }
 
 export function parseICS(icsData, entries = []) {

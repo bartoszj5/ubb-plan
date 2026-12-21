@@ -4,16 +4,22 @@ import { InfoIcon, ChevronRightIcon } from './Icons';
 import './Notices.css';
 
 export default function Notices() {
-  const [notices, setNotices] = useState<Notice[]>([]);
+  const [notices, setNotices] = useState<Notice[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
 
   useEffect(() => {
     fetchNotices()
       .then(setNotices)
-      .catch(() => {});
+      .catch(() => setFailed(true));
   }, []);
 
-  if (notices.length === 0) return null;
+  if (notices === null || notices.length === 0) {
+    const message = failed
+      ? 'Nie udało się pobrać informacji z UBB.'
+      : notices === null ? 'Wczytywanie...' : 'Brak aktualnych informacji.';
+    return <p className="notices-empty">{message}</p>;
+  }
 
   return (
     <div className="notices-section">
