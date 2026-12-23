@@ -1,17 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- Background -->
-  <rect width="32" height="32" rx="7" fill="#0D7377"/>
-
-  <!-- Calendar card -->
-  <rect x="5" y="8" width="22" height="19" rx="3" fill="white"/>
-
-  <!-- Binding clips -->
-  <rect x="10.5" y="5.5" width="2.5" height="5" rx="1.25" fill="white"/>
-  <rect x="19" y="5.5" width="2.5" height="5" rx="1.25" fill="white"/>
-
-  <!-- Schedule blocks (simplified for small size) -->
-  <rect x="8" y="11.5" width="10" height="3.5" rx="1.5" fill="#C4942A"/>
-  <rect x="8" y="17" width="6" height="3.5" rx="1.5" fill="#0D7377" opacity="0.5"/>
-  <rect x="15.5" y="17" width="9" height="3.5" rx="1.5" fill="#0D7377"/>
-  <rect x="8" y="22.5" width="16" height="3.5" rx="1.5" fill="#0D7377" opacity="0.75"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="116" fill="#0D7377"/>
+  <rect x="136" y="120" width="88" height="122" rx="14" fill="#fff"/>
+  <rect x="288" y="120" width="88" height="80" rx="14" fill="#F2B84B"/>
+  <path fill="#fff" d="M150 258H210A14 14 0 0 1 224 272V288A32 32 0 0 0 288 288V230A14 14 0 0 1 302 216H362A14 14 0 0 1 376 230V272A120 120 0 0 1 136 272A14 14 0 0 1 150 258Z"/>
 </svg>
