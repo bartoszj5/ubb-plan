@@ -48,7 +48,7 @@
 .text-button:hover { background: var(--accent-light); }
 .welcome-screen { height: 100%; overflow-y: auto; padding: clamp(32px, 6vh, 80px) 40px 48px; }
 .welcome-content { width: min(100%, 660px); margin: 0 auto; }
-.welcome-mark { width: 58px; height: 58px; display: flex; align-items: center; justify-content: center; color: var(--accent); background: var(--accent-alpha); border-radius: 16px; margin-bottom: 25px; }
+.welcome-mark { display: block; width: 58px; height: 58px; margin-bottom: 25px; }
 .welcome-content h1 { font-size: clamp(30px, 3.2vw, 44px); letter-spacing: -1.4px; font-weight: 650; line-height: 1.16; }
 .welcome-content > p { color: var(--text-secondary); font-size: 16px; line-height: 1.7; margin-top: 14px; margin-bottom: 32px; }
 .welcome-content > .plan-search { margin-top: 28px; }
@@ -78,7 +78,7 @@
   .header-search { width: 44px; min-width: 44px; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
   .header-search > span, .header-search > kbd { display: none; }
   .welcome-screen { padding: 28px 20px; }
-  .welcome-mark { width: 48px; height: 48px; border-radius: 12px; margin-bottom: 20px; }
+  .welcome-mark { width: 48px; height: 48px; margin-bottom: 20px; }
   .welcome-content h1 { font-size: 32px; letter-spacing: -1px; }
   .welcome-content > p { font-size: 15px; margin-bottom: 24px; }
   .mobile-navigation { display: flex; flex-shrink: 0; min-height: 64px; padding: 5px 12px max(5px, env(safe-area-inset-bottom)); background: var(--header-bg); border-top: 1px solid var(--border-color); }

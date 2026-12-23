@@ -29,7 +29,7 @@ function WelcomeScreen({ library, onSelect, onBrowse }: { library: Library; onSe
   useEffect(() => { setPageMeta({ title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION, path: '/' }); }, []);
   if (library.myPlan) return <Navigate to={`/plan/${library.myPlan.scheduleType}/${library.myPlan.id}`} replace />;
   return <div className="welcome-screen"><div className="welcome-content">
-    <div className="welcome-mark"><CalendarIcon size={28} /></div><h1>Znajdź swój plan.</h1>
+    <img className="welcome-mark" src="/logo.svg" alt="" width={58} height={58} /><h1>Znajdź swój plan.</h1>
     <p>Twoja grupa, prowadzący lub sala. Wszystko w jednym miejscu.</p>
     <PlanSearch onSelect={onSelect} favorites={library.favorites} recent={library.recent} />
     <button type="button" className="browse-button" onClick={onBrowse}><BookOpenIcon size={18} />Wybierz po wydziale<ChevronRightIcon size={17} /></button>
