@@ -39,6 +39,16 @@ npm run dev
 npm run build
 ```
 
+## Backend na hostingu
+
+Produkcyjne API działa na osobnym serwerze Express, a Vercel przekazuje do niego `/api/*`.
+
+```bash
+npm run build:server
+```
+
+Polecenie tworzy `server/dist` z jednym plikiem `index.js` (kod z `server/` i `api/`) oraz `package.json`. Wgraj oba pliki na hosting i uruchom serwer ponownie. Port pochodzi z `PORT` lub `SERVER_PORT`, także z pliku `.env` obok `index.js`.
+
 ## Testy
 
 Wymagany Node.js 22.18 lub nowszy.

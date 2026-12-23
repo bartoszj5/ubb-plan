@@ -3,9 +3,11 @@ import { fetchFromUBB, parseFaculties, parseTreeNodes } from './parsers.js';
 const MAX_DEPTH = 5;
 const CONCURRENCY = 20;
 const CACHE_TTL = 60 * 60 * 1000;
+const INCOMPLETE_TTL = 5 * 60 * 1000;
 
-let cachedIndex = null;
+let cached = null;
 let cacheTimestamp = 0;
+let pending = null;
 
 function createLimiter(concurrency) {
   let active = 0;
@@ -42,6 +44,7 @@ async function buildIndex() {
   const faculties = parseFaculties(facHtml);
 
   const allNodes = [];
+  let complete = faculties.length > 0;
 
   async function crawlNode(node, path, depth) {
     allNodes.push({
@@ -70,7 +73,7 @@ async function buildIndex() {
         )
       );
     } catch {
-      // Skip failed branches silently
+      complete = false;
     }
   }
 
@@ -78,15 +81,21 @@ async function buildIndex() {
     faculties.map(fac => crawlNode(fac, [fac.name], 1))
   );
 
-  return allNodes;
+  return { nodes: allNodes, complete };
 }
 
-/** Full catalogue of faculties, branches and group plans, cached per instance for an hour. */
+/**
+ * Full catalogue of faculties, branches and group plans, cached per instance for an hour.
+ * When some branches could not be read, `complete` is false and the result is kept only briefly.
+ */
 export async function getTreeIndex() {
-  const now = Date.now();
-  if (!cachedIndex || now - cacheTimestamp > CACHE_TTL) {
-    cachedIndex = await buildIndex();
-    cacheTimestamp = now;
-  }
-  return cachedIndex;
+  const ttl = cached?.complete ? CACHE_TTL : INCOMPLETE_TTL;
+  if (cached && Date.now() - cacheTimestamp <= ttl) return cached;
+  // Visitors arriving during the crawl share it instead of each starting hundreds of UBB requests.
+  pending ??= buildIndex().then(index => {
+    cached = index;
+    cacheTimestamp = Date.now();
+    return index;
+  }).finally(() => { pending = null; });
+  return pending;
 }
