@@ -97,10 +97,17 @@ export default defineConfig({
             handler: 'NetworkFirst',
             options: {
               cacheName: 'api-schedule-cache',
+              // No age limit: the last downloaded plan must open offline, and the UI shows when it was fetched.
               expiration: {
-                maxEntries: 30,
-                maxAgeSeconds: 15 * 60 // 15 minutes
+                maxEntries: 60
               },
+              plugins: [{
+                // Treat a UBB outage like a lost connection, so the saved plan is used instead of the error.
+                fetchDidSucceed: async ({ response }) => {
+                  if (response.status >= 500) throw new Error(`HTTP ${response.status}`);
+                  return response;
+                }
+              }],
               cacheableResponse: {
                 statuses: [0, 200]
               },

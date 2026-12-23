@@ -116,7 +116,8 @@ export function parseGroupTitle(html, type) {
     path.push(heading);
   }
 
-  return { name, path };
+  // UBB answers unknown ids with a regular page whose title is empty.
+  return name ? { name, path } : null;
 }
 
 export function parseScheduleHTMLMeta(html, scheduleType = '0') {

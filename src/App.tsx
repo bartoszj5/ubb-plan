@@ -9,7 +9,7 @@ import Dialog from './components/Dialog';
 import { SunIcon, MoonIcon, BookOpenIcon, CalendarIcon, StarIcon, SearchIcon, ChevronRightIcon, InfoIcon, ClockIcon } from './components/Icons';
 import type { FavoriteGroup, MobileScheduleView } from './types';
 import type { SearchKind } from './utils/search';
-import { fetchSchedule, fetchGroupInfo, SCHEDULE_CACHE_TTL } from './utils/api';
+import { fetchSchedule, fetchGroupInfo, PlanNotFoundError, SCHEDULE_CACHE_TTL } from './utils/api';
 import type { ScheduleData } from './utils/api';
 import { getFavorites, addFavorite, removeFavorite } from './utils/favorites';
 import { saveGroupMeta, getGroupMeta } from './utils/groupMeta';
@@ -50,6 +50,7 @@ function SchedulePage({ type, id, library, onSearch, onReturn, targetDate }: Sch
   const [schedule, setSchedule] = useState<(ScheduleData & { key: string }) | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [unknownPlan, setUnknownPlan] = useState(false);
   const request = useRef<AbortController | null>(null);
   const scheduleKey = `${key}:${getUBBWeekNumber(weekStart)}`;
   const currentSchedule = schedule?.key === scheduleKey ? schedule : null;
@@ -81,7 +82,10 @@ function SchedulePage({ type, id, library, onSearch, onReturn, targetDate }: Sch
       if (controller.signal.aborted) return;
       const resolved = { ...info, type };
       saveGroupMeta(id, resolved); setMeta(resolved);
-    }).catch(() => { /* The schedule remains usable when its title cannot be resolved. */ });
+    }).catch(err => {
+      // Any other failure is ignored: the schedule remains usable when its title cannot be resolved.
+      if (!controller.signal.aborted && err instanceof PlanNotFoundError) setUnknownPlan(true);
+    });
     return () => controller.abort();
   }, [id, type]);
 
@@ -137,6 +141,12 @@ function SchedulePage({ type, id, library, onSearch, onReturn, targetDate }: Sch
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [prevWeek, nextWeek, goToToday]);
+
+  if (unknownPlan && currentSchedule && !currentSchedule.events.length) return <div className="empty-plan"><InfoIcon size={32} /><h1>Nie ma takiego planu</h1>
+    <p>UBB nie zna planu o tym adresie. Link może być błędny albo plan został usunięty.</p>
+    <button type="button" className="primary-button" onClick={onSearch}>Znajdź plan</button>
+    {library.myPlan && planKey(library.myPlan) !== key && <button type="button" className="text-button" onClick={() => onReturn(library.myPlan!)}>Wróć do mojego planu</button>}
+  </div>;
 
   return <ScheduleGrid events={currentSchedule?.events ?? []} hasData={!!currentSchedule} loading={loading || (!currentSchedule && !error)}
     fetchedAt={currentSchedule?.fetchedAt ?? null} refreshError={error} onRefresh={() => void loadSchedule(true)}

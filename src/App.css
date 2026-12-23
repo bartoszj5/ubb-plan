@@ -95,3 +95,8 @@
   .library-dialog { padding: 0; }
   .library-dialog .dialog-panel { border-radius: 0 16px 16px 0; max-height: 100dvh; }
 }
+@media (max-height: 600px) {
+  .app-header { height: 48px; }
+  .mobile-navigation { min-height: 0; padding-block: 2px max(2px, env(safe-area-inset-bottom)); }
+  .mobile-navigation button { flex-direction: row; min-height: 44px; gap: 8px; }
+}

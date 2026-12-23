@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getSessionCache, setSessionCache } from '../src/utils/cache.ts';
-import { fetchSchedule, SCHEDULE_CACHE_TTL } from '../src/utils/api.ts';
+import { fetchGroupInfo, fetchSchedule, PlanNotFoundError, SCHEDULE_CACHE_TTL } from '../src/utils/api.ts';
 
 test('schedule cache expires, refresh bypasses caches, and cancelled requests cannot overwrite data', async t => {
   const store = new Map<string, string>();
@@ -85,4 +85,14 @@ test('unavailable browser storage does not prevent displaying a downloaded plan'
   });
   assert.equal(getSessionCache('test', SCHEDULE_CACHE_TTL), null);
   assert.doesNotThrow(() => setSessionCache('test', []));
+});
+
+test('a missing plan is told apart from a failed request', async t => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => new Response('{"error":"Group not found"}', { status: 404 }));
+  await assert.rejects(fetchGroupInfo('0', '1'), PlanNotFoundError);
+  // Older API deployments answer 200 with an empty name.
+  fetchMock.mock.mockImplementation(async () => new Response('{"name":"","path":[""]}'));
+  await assert.rejects(fetchGroupInfo('0', '1'), PlanNotFoundError);
+  fetchMock.mock.mockImplementation(async () => new Response('{}', { status: 502 }));
+  await assert.rejects(fetchGroupInfo('0', '1'), error => !(error instanceof PlanNotFoundError));
 });

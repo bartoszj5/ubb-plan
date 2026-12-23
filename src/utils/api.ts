@@ -58,6 +58,8 @@ export async function fetchTreeIndex(signal?: AbortSignal) {
   return data;
 }
 
+export class PlanNotFoundError extends Error {}
+
 export async function fetchGroupInfo(type: string, id: string, signal?: AbortSignal): Promise<{ name: string; path: string[] }> {
   signal?.throwIfAborted();
   const CACHE_KEY = `ubb-group-info:${type}:${id}`;
@@ -65,9 +67,11 @@ export async function fetchGroupInfo(type: string, id: string, signal?: AbortSig
   if (cached) return cached;
 
   const response = await fetch(`${API_BASE}/api/group-info/${type}/${id}`, { signal });
+  if (response.status === 404) throw new PlanNotFoundError('Plan not found');
   if (!response.ok) throw new Error('Failed to fetch group info');
   const data = await response.json();
   signal?.throwIfAborted();
+  if (!data?.name) throw new PlanNotFoundError('Plan not found');
   setMemoryCache(CACHE_KEY, data);
   return data;
 }

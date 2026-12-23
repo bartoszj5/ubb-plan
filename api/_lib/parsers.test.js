@@ -194,3 +194,9 @@ test('teacher titles read the full name from the Rozkład zajęć heading', () =
     + '<div style="position: absolute;"><div class="title">\n Rozkład zajęć - mgr Beata Góralczyk-Rajewska, tydzień 21.12-27.12, rok 2026/2027\n </div>';
   assert.equal(parseGroupTitle(page, '10').name, 'mgr Beata Góralczyk-Rajewska');
 });
+
+// Shape of plan.php for an id UBB does not know, December 2026.
+test('an unknown plan id has no title', () => {
+  const page = '<div class="title">Grupy \\ </div> Rozkład zajęć - , tydzień 21.12-27.12, rok 2026/2027';
+  assert.equal(parseGroupTitle(page, '0'), null);
+});

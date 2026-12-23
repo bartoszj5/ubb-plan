@@ -6,7 +6,7 @@ import EventModal from './EventModal';
 import ScheduleLoader from './ScheduleLoader';
 import { getEventNotices, getNoticeLabel } from '../utils/scheduleNotices';
 import { getPlanPresentation } from '../utils/plans';
-import { addDays, agendaGaps, dateKey, eventPlace, eventTime, eventType, formatTime, isRemoteEvent, positionEvents, sameDay } from '../utils/schedule';
+import { addDays, agendaGaps, dateKey, eventPlace, eventRooms, eventTime, eventType, formatTime, isRemoteEvent, positionEvents, sameDay } from '../utils/schedule';
 import { readStorage, writeStorage } from '../utils/storage';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import './ScheduleGrid.css';
@@ -42,6 +42,8 @@ interface ScheduleGridProps {
 }
 const DAY_SHORT = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
 const DAY_FULL = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
+// Normal responses are at most 15 minutes old (CDN), so anything older came from the offline copy.
+const STALE_AFTER = 30 * 60 * 1000;
 type ViewMode = 'list' | 'grid';
 function savedMode(key: string, fallback: ViewMode): ViewMode { const value = readStorage(key, fallback); return value === 'grid' || value === 'list' ? value : fallback; }
 
@@ -54,6 +56,7 @@ function EventCard({ event, scheduleType, onOpen, compact = false, status, curre
   const notices = getEventNotices(event);
   const title = event.subjectFullName || event.subject;
   const place = eventPlace(event, scheduleType);
+  const rooms = eventRooms(event);
   const PlaceIcon = scheduleType === '20' ? CalendarIcon : isRemoteEvent(event) ? WifiIcon : MapPinIcon;
   return <button type="button" className={`event-card ${compact ? 'event-compact' : ''} ${status ? 'event-highlighted' : ''} ${event.kind === 'notice' ? 'event-standalone-notice' : ''}`}
     style={{ '--event-color': type.color, ...style } as CSSProperties} onClick={() => onOpen(event)}
@@ -63,7 +66,8 @@ function EventCard({ event, scheduleType, onOpen, compact = false, status, curre
     <span className="event-card-top"><span className="event-type">{event.kind === 'notice' ? 'Informacja' : type.label}</span>{status && <span className="event-status">{status}</span>}</span>
     <span className="event-subject">{title}</span>
     <span className="event-info"><span className="event-time"><ClockIcon size={15} />{eventTime(event)}</span>
-    {(event.room || event.roomPlans?.length || event.kind !== 'notice') && <span className="event-place"><PlaceIcon size={17} />{place}</span>}</span>
+    {(event.room || event.roomPlans?.length || event.kind !== 'notice') && <span className="event-place"><PlaceIcon size={17} /><span className="event-place-text">{rooms && place === `Sala ${rooms}` ? <><span className="event-place-prefix">Sala </span>{rooms}</> : place}</span></span>}
+      {event.kind !== 'notice' && type.short && <span className="event-type-short">{type.short}</span>}</span>
     {scheduleType !== '10' && event.teacher && <span className="event-teacher">{(event.teacherPlans?.length ?? 0) > 1 ? `${event.teacherPlans!.length} prowadzących, szczegóły po otwarciu` : event.teacherFullName || event.teacherPlans?.map(p => p.name).join(', ') || event.teacher}</span>}
     {scheduleType === '10' && (event.groupPlans?.length || event.teacher) && <span className="event-teacher">{event.groupPlans?.map(p => p.name).join(', ') || event.teacher}</span>}
     {progress !== null && currentTime && <span className="lesson-progress">
@@ -84,6 +88,9 @@ export default function ScheduleGrid(props: ScheduleGridProps) {
   const [showWeekend, setShowWeekend] = useState(() => readStorage('ubb-show-weekend:v1', false));
   const [modalEvent, setModalEvent] = useState<ScheduleEvent | null>(null);
   const [now, setNow] = useState(() => new Date());
+  // Phones held sideways and zoomed-in windows: the whole page scrolls, because its controls alone would fill the screen.
+  const shortScreen = useMediaQuery('(max-height: 600px)');
+  const pageRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const restored = useRef(false);
@@ -120,21 +127,26 @@ export default function ScheduleGrid(props: ScheduleGridProps) {
     if (selected.offsetLeft < tabs.scrollLeft) tabs.scrollLeft = selected.offsetLeft;
     else if (selected.offsetLeft + selected.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = selected.offsetLeft + selected.offsetWidth - tabs.clientWidth;
   }, [day, includeWeekend, singleDay]);
-  const scrollKey = `${dateKey(weekStart)}:${singleDay ? day : 'week'}:${mode}:${props.focusTodayRequest}`;
+  const scrollKey = `${dateKey(weekStart)}:${singleDay ? day : 'week'}:${mode}:${props.focusTodayRequest}:${shortScreen}`;
   useLayoutEffect(() => {
-    const container = scrollRef.current;
-    if (!container || !hasData) return;
+    const content = scrollRef.current;
+    const container = shortScreen ? pageRef.current : content;
+    if (!container || !content || !hasData) return;
     if (lastScrollKey.current === scrollKey) return;
     const target = mode === 'list'
       ? container.querySelector<HTMLElement>('[data-current="true"], .agenda-now')
       : container.querySelector<HTMLElement>('.grid-day.today [data-current="true"]') ?? container.querySelector<HTMLElement>('.time-indicator');
     if (isToday && singleDay && target) {
       const offset = target.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
-      const headingHeight = isMobile && mode === 'list' ? container.querySelector('.agenda-heading')?.getBoundingClientRect().height ?? 0 : 0;
-      container.scrollTop = Math.max(0, offset - (mode === 'list' ? headingHeight + 12 : 24));
+      const headingHeight = shortScreen ? tabsRef.current?.offsetHeight ?? 0 : isMobile && mode === 'list' ? container.querySelector('.agenda-heading')?.getBoundingClientRect().height ?? 0 : 0;
+      container.scrollTop = Math.max(0, offset - (mode === 'list' || shortScreen ? headingHeight + 12 : 24));
+    } else if (shortScreen && restored.current) {
+      // Keep the day tabs in place instead of jumping back to the plan title.
+      const contentTop = content.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+      container.scrollTop = Math.min(container.scrollTop, contentTop - (tabsRef.current?.offsetHeight ?? 0));
     } else container.scrollTop = restored.current ? 0 : props.initialScrollTop;
     restored.current = true; lastScrollKey.current = scrollKey;
-  }, [hasData, scrollKey, props.initialScrollTop, isToday, singleDay, mode, isMobile]);
+  }, [hasData, scrollKey, props.initialScrollTop, isToday, singleDay, mode, isMobile, shortScreen]);
 
   function selectDay(index: number) { onMobileViewChange({ weekStartTime: weekStart.getTime(), day: index }); }
   function chooseDate(value: string) {
@@ -161,7 +173,7 @@ export default function ScheduleGrid(props: ScheduleGridProps) {
   const hourHeight = 80;
   const hourCount = Math.max(1, endHour - startHour);
   const gridHeight = hourCount * hourHeight;
-  const fitWeek = !isMobile && mode === 'grid';
+  const fitWeek = !isMobile && !shortScreen && mode === 'grid';
   const nowHour = now.getHours() + now.getMinutes() / 60;
   const datesLabel = `${weekStart.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })} – ${visibleDates.at(-1)!.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' })}`;
   const dayLabel = selectedDate.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -174,12 +186,16 @@ export default function ScheduleGrid(props: ScheduleGridProps) {
   const viewControls = <div className="view-controls"><div className="view-switch" role="group" aria-label="Widok planu"><button type="button" aria-pressed={mode === 'list'} onClick={() => changeMode('list')}>Lista</button><button type="button" aria-pressed={mode === 'grid'} onClick={() => changeMode('grid')}>Siatka</button></div>
     {hasWeekendEvents ? <span className="weekend-required">Weekend w planie</span> : <label className="weekend-option"><input type="checkbox" checked={includeWeekend} onChange={e => { setShowWeekend(e.target.checked); writeStorage('ubb-show-weekend:v1', e.target.checked); if (!e.target.checked && day >= 5) selectDay(0); }} />Weekend</label>}
   </div>;
-  const dataStatus = <div className="data-status"><span role="status" aria-live="polite">{loading ? hasData ? 'Odświeżanie planu…' : 'Wczytywanie planu…' : fetchedAt ? `Pobrano z UBB ${new Date(fetchedAt).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })} o ${formatTime(new Date(fetchedAt))}` : 'Plan nie został pobrany'}</span>
+  const fetchedLabel = fetchedAt ? `${new Date(fetchedAt).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })} o ${formatTime(new Date(fetchedAt))}` : '';
+  const stale = !loading && !refreshError && fetchedAt !== null && +now - fetchedAt > STALE_AFTER;
+  const dataStatus = <div className={`data-status ${stale ? 'is-stale' : ''}`}><span role="status" aria-live="polite">{loading ? hasData ? 'Odświeżanie planu…' : 'Wczytywanie planu…' : fetchedAt ? stale ? `Brak połączenia z UBB. Zapisany plan z ${fetchedLabel}` : `Pobrano z UBB ${fetchedLabel}` : 'Plan nie został pobrany'}</span>
     <button type="button" className="text-button" onClick={props.onRefresh} disabled={loading}>Odśwież</button></div>;
 
   const changes = hasData && changedEvents.length > 0 ? <section className="plan-changes"><h2><InfoIcon size={18} />Informacje do zajęć w tym tygodniu</h2>{changedEvents.map((event, index) => <button type="button" key={index} onClick={() => setModalEvent(event)}><strong>{getNoticeLabel(getEventNotices(event))}</strong><span>{event.subjectFullName || event.subject}, {new Date(event.start).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}</span><ChevronRightIcon size={17} /></button>)}</section> : null;
 
-  return <div className={`schedule-page ${fitWeek ? 'fit-week' : ''}`}>
+  function saveScroll(top: number) { if (hasData && lastScrollKey.current === scrollKey) props.onScrollChange(top); }
+
+  return <div className={`schedule-page ${fitWeek ? 'fit-week' : ''}`} ref={pageRef} onScroll={e => { if (shortScreen && e.target === e.currentTarget) saveScroll(e.currentTarget.scrollTop); }}>
     <section className="plan-heading">
       {props.hasMyPlan && !props.isMyPlan && <button type="button" className="back-to-plan text-button" onClick={props.onReturnToMyPlan}><ChevronLeftIcon size={16} />Wróć do mojego planu</button>}
       <div className="plan-title-row"><div className="plan-title-copy"><h1>{titleGroup ? <>{titleGroup[1]}, <span className="plan-title-group">{titleGroup[2]}</span></> : title}</h1><p>{presentation.subtitle}</p></div>
@@ -217,7 +233,7 @@ export default function ScheduleGrid(props: ScheduleGridProps) {
 
     <div className={`schedule-scroll ${mode === 'list' ? 'agenda-scroll' : 'grid-scroll'}`} ref={scrollRef}
       id={singleDay ? 'day-panel' : undefined} role={singleDay ? 'tabpanel' : undefined} aria-labelledby={singleDay ? `day-tab-${day}` : undefined}
-      onScroll={e => { if (hasData && lastScrollKey.current === scrollKey) props.onScrollChange(e.currentTarget.scrollTop); }}
+      onScroll={e => { if (!shortScreen) saveScroll(e.currentTarget.scrollTop); }}
       onTouchStart={e => { if (mode === 'grid') touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
       onTouchEnd={e => {
         const start = touchStart.current; touchStart.current = null;

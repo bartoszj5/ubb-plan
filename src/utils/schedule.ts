@@ -33,7 +33,8 @@ const ALIASES: Record<string, string> = {
 };
 export function eventType(type: string) {
   const normalized = type.toLocaleLowerCase('pl').trim();
-  return TYPES[ALIASES[normalized] || normalized] || { label: type || 'Zajęcia', color: '#818cf8' };
+  const key = ALIASES[normalized] || normalized;
+  return TYPES[key] ? { ...TYPES[key], short: key } : { label: type || 'Zajęcia', short: type, color: '#818cf8' };
 }
 export function isRemoteEvent(event: ScheduleEvent): boolean {
   const remote = /zdaln|online|on-line/i;
@@ -41,10 +42,11 @@ export function isRemoteEvent(event: ScheduleEvent): boolean {
   if (event.room && !remote.test(event.room)) return false;
   return remote.test([event.room, event.location, event.description].filter(Boolean).join(' '));
 }
+export function eventRooms(event: ScheduleEvent): string { return event.roomPlans?.map(p => p.name).join(', ') || event.room; }
 export function eventPlace(event: ScheduleEvent, scheduleType = '0'): string {
   if (scheduleType === '20') return event.groupPlans?.map(p => p.name).join(', ') || event.room || 'Grupa niepodana';
   if (isRemoteEvent(event)) return 'Zdalnie';
-  const rooms = event.roomPlans?.map(p => p.name).join(', ') || event.room;
+  const rooms = eventRooms(event);
   return rooms ? `Sala ${rooms}` : 'Sala niepodana';
 }
 

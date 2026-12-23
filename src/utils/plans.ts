@@ -11,7 +11,7 @@ function validPlan(value: unknown): value is FavoriteGroup {
   if (!value || typeof value !== 'object') return false;
   const plan = value as Partial<FavoriteGroup>;
   return typeof plan.id === 'string' && typeof plan.scheduleType === 'string'
-    && typeof plan.name === 'string' && (plan.label === undefined || typeof plan.label === 'string')
+    && typeof plan.name === 'string' && plan.name !== '' && (plan.label === undefined || typeof plan.label === 'string')
     && Array.isArray(plan.path) && plan.path.every(p => typeof p === 'string');
 }
 

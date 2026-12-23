@@ -63,6 +63,8 @@
 .event-time { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .event-time svg { color: var(--text-secondary); }
 .event-place { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.event-place-text { min-width: 0; }
+.event-type-short { display: none; margin-left: auto; flex-shrink: 0; font-size: 11px; font-weight: 500; line-height: 1.45; color: var(--text-secondary); }
 .event-place svg { color: var(--text-secondary); flex-shrink: 0; }
 .event-teacher { color: var(--text-secondary); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
 .event-notice-badge { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--notice-color); background: var(--notice-bg); padding: 6px 8px; border-radius: 6px; width: fit-content; max-width: 100%; line-height: 1.5; }
@@ -72,7 +74,7 @@
 .day-finished { color: var(--text-secondary); font-size: 14px; line-height: 1.6; margin-bottom: 20px; }
 .empty-plan { max-width: 640px; min-height: 260px; margin: 24px auto; padding: 32px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .empty-plan > svg { color: var(--accent); margin-bottom: 5px; }
-.empty-plan h3 { font-size: 23px; font-weight: 600; letter-spacing: -.5px; }
+.empty-plan h1, .empty-plan h3 { font-size: 23px; font-weight: 600; letter-spacing: -.5px; }
 .empty-plan p { color: var(--text-secondary); font-size: 15px; line-height: 1.7; }
 .empty-plan .empty-help { font-size: 14px; }
 .empty-plan button { margin-top: 10px; }
@@ -98,9 +100,13 @@
 .grid-day-events .event-compact { padding-block: 5px; gap: 2px; }
 .grid-day-events .event-compact .event-card-top { display: none; }
 .grid-day-events .event-compact .event-subject { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
-.grid-day-events .event-compact .event-place { display: none; }
+.grid-day-events .event-compact .event-info { display: flex; align-items: center; gap: 0 10px; min-width: 0; }
+.grid-day-events .event-compact .event-place { min-width: 0; white-space: nowrap; }
+.grid-day-events .event-compact .event-type-short { display: block; }
 .grid-day-events .event-compact .event-time { margin-top: 0; }
 .grid-day-events .event-notice-badge { padding: 2px 4px; font-size: 11px; }
+.grid-day-events .event-compact .event-subject { flex-shrink: 0; }
+.grid-day-events .event-compact .event-notice-badge { position: absolute; top: 3px; right: 3px; padding: 2px; font-size: 0; gap: 0; }
 .grid-empty-day { color: var(--text-tertiary); font-size: 12px; line-height: 1.6; text-align: center; padding: 24px 4px; }
 .time-indicator { position: absolute; left: 0; right: 0; height: 2px; background: var(--accent); z-index: 15; pointer-events: none; }
 .time-indicator span { position: absolute; right: 4px; bottom: 3px; background: var(--accent); color: var(--accent-foreground); padding: 2px 5px; border-radius: 4px; font-size: 11px; font-variant-numeric: tabular-nums; }
@@ -156,7 +162,7 @@
   .grid-day-events .event-card { padding: 10px 12px; }
   .grid-day-events .event-compact { padding-block: 4px; }
   .empty-plan { margin-top: 0; min-height: 220px; padding-inline: 8px; }
-  .empty-plan h3 { font-size: 22px; }
+  .empty-plan h1, .empty-plan h3 { font-size: 22px; }
   .schedule-error { padding-inline: 16px; }
   .plan-changes { padding: 20px 16px; }
   .back-to-plan { margin-top: -6px; margin-bottom: 8px; }
@@ -164,6 +170,10 @@
 @media (max-width: 360px) { .plan-title-copy h1 { font-size: 21px; } .plan-heading-actions { gap: 2px 6px; } .day-summary { max-width: 100px; } .view-switch button { padding-inline: 14px; } }
 
 .event-info { display: contents; }
+.grid-day-events .event-place-prefix { display: none; }
+.grid-day-events .event-place-text { overflow: hidden; text-overflow: ellipsis; }
+.data-status.is-stale { background: var(--notice-bg); color: var(--notice-color); }
+.data-status.is-stale .text-button { color: inherit; }
 .week-notices { flex-shrink: 0; position: relative; background: var(--notice-bg); color: var(--notice-color); border-top: 1px solid var(--notice-border); }
 .week-notices > summary { min-height: 36px; display: flex; align-items: center; gap: 8px; padding: 6px 24px; font-size: 12px; cursor: pointer; }
 .week-notices > summary::after { content: '›'; margin-left: auto; font-size: 18px; }
@@ -190,12 +200,22 @@
   .fit-week .event-card-top { display: none; }
   .fit-week .event-info { display: flex; flex-wrap: nowrap; align-content: flex-end; gap: 0 8px; margin-top: auto; min-height: 0; overflow: hidden; flex-shrink: 0; }
   .fit-week .event-time, .fit-week .event-place { font-size: 11px; font-weight: 500; line-height: 1.45; gap: 3px; margin: 0; white-space: nowrap; }
-  .fit-week .event-place { color: var(--text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .fit-week .grid-day-events .event-compact { padding-block: 2px; justify-content: center; }
+  .fit-week .event-time { flex-shrink: 0; }
+  .fit-week .event-place { min-width: 0; }
+  .fit-week .event-type-short { display: block; }
   .fit-week .event-notice-badge { position: absolute; top: 3px; right: 3px; padding: 2px; font-size: 0; gap: 0; }
   .fit-week .event-notice-badge svg { width: 12px; height: 12px; }
-  @container (max-height: 44px) { .fit-week .event-subject { -webkit-line-clamp: 1; } .fit-week .event-info { flex-wrap: nowrap; } .fit-week .event-place { display: none; } }
-  @container (max-height: 20px) { .fit-week .event-info { display: none; } }
-  @container (min-height: 100px) { .fit-week .event-card-top { display: flex; } }
+  @container (max-height: 44px) { .fit-week .event-subject { -webkit-line-clamp: 1; } }
+  @container (max-width: 170px) { .fit-week .event-info svg { display: none; } .fit-week .event-info { gap: 0 6px; } }
+  /* Too low for two lines: the subject and room share one, and the grid position shows the time. */
+  @container (max-height: 33px) {
+    .fit-week .event-subject { display: block; max-width: 58cqw; margin-block: auto; white-space: nowrap; text-overflow: ellipsis; }
+    .fit-week .event-info { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); max-width: 40cqw; gap: 0 6px; }
+    .fit-week .event-card:has(.event-notice-badge) .event-info { right: 24px; max-width: 34cqw; }
+    .fit-week .event-time, .fit-week .event-info svg { display: none; }
+  }
+  @container (min-height: 100px) { .fit-week .event-card-top { display: flex; } .fit-week .event-type-short, .fit-week .event-compact .event-type-short { display: none; } }
 }
 
 .agenda-now { display: flex; align-items: center; gap: 10px; color: var(--accent); font-size: 12px; font-weight: 600; margin-block: 0 12px; font-variant-numeric: tabular-nums; }
@@ -231,3 +251,22 @@
 .lesson-progress-labels > span:last-child { color: var(--text-secondary); }
 .lesson-progress-track { display: block; height: 5px; background: var(--accent-alpha); border-radius: 4px; overflow: hidden; }
 .lesson-progress-track > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+
+/* Keep in sync with shortScreen in ScheduleGrid.tsx. */
+@media (max-height: 600px) {
+  .schedule-page { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  .schedule-scroll { overflow: visible; }
+  .day-tabs { position: sticky; top: 0; z-index: 25; }
+  .agenda-heading { position: static; }
+}
+/* The week grid on a phone held sideways has columns about 100px wide. */
+@media (max-height: 600px) and (min-width: 769px) and (max-width: 1100px) {
+  .grid-day-heading { flex-direction: column; justify-content: center; gap: 0; font-size: 12px; }
+  .grid-day-events .event-card { padding: 6px 7px; gap: 3px; }
+  .grid-day-events .event-subject { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex-shrink: 0; font-size: 12px; line-height: 1.35; hyphens: auto; }
+  .grid-day-events .event-info svg { display: none; }
+  .grid-day-events .event-time, .grid-day-events .event-place { font-size: 11px; }
+  .grid-day-events .event-place { white-space: nowrap; }
+  .grid-day-events .event-compact .event-time { display: none; }
+  .grid-day-events .event-notice-badge { position: absolute; top: 3px; right: 3px; padding: 2px; font-size: 0; gap: 0; }
+}

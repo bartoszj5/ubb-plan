@@ -21,6 +21,6 @@ export function saveGroupMeta(id: string, meta: GroupMeta): void {
 export function getGroupMeta(id: string, type?: string): GroupMeta | null {
   const all = getAll();
   const meta = (type ? all[`${type}:${id}`] : null) ?? all[id];
-  return meta && typeof meta.name === 'string' && Array.isArray(meta.path)
+  return meta && typeof meta.name === 'string' && meta.name && Array.isArray(meta.path)
     && meta.path.every(p => typeof p === 'string') && (!type || meta.type === type) ? meta : null;
 }
